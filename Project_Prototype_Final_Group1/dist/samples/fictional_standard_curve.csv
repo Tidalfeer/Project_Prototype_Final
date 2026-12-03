@@ -1,0 +1,7 @@
+run_id,experiment,operator_code,run_date,copies_per_reaction,replicate,cq_value
+Run A,DEMO-LV,OP1,2026-11-10,5000,1,25.02
+Run A,DEMO-LV,OP1,2026-11-10,5000,2,25.14
+Run A,DEMO-LV,OP1,2026-11-10,5000,3,25.26
+Run B,DEMO-LV,OP2,2026-11-11,5000,1,25.11
+Run B,DEMO-LV,OP2,2026-11-11,5000,2,25.26
+Run B,DEMO-LV,OP2,2026-11-11,5000,3,25.41
