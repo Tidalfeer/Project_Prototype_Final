@@ -27,6 +27,33 @@ export const baseCriteria = [
     unit: "",
   },
 ];
+// Built-in fictional file used by the demo fixture. No separate file is needed.
+export const sampleCsv = `run_id,experiment,operator_code,run_date,copies_per_reaction,replicate,cq_value
+Run A,DEMO-LV,OP1,2026-11-10,500,1,28.36
+Run A,DEMO-LV,OP1,2026-11-10,500,2,28.48
+Run A,DEMO-LV,OP1,2026-11-10,500,3,28.54
+Run A,DEMO-LV,OP1,2026-11-10,5000,1,25.02
+Run A,DEMO-LV,OP1,2026-11-10,5000,2,25.14
+Run A,DEMO-LV,OP1,2026-11-10,5000,3,25.26
+Run A,DEMO-LV,OP1,2026-11-10,50000,1,21.73
+Run A,DEMO-LV,OP1,2026-11-10,50000,2,21.83
+Run A,DEMO-LV,OP1,2026-11-10,50000,3,21.90
+Run A,DEMO-LV,OP1,2026-11-10,500000,1,18.39
+Run A,DEMO-LV,OP1,2026-11-10,500000,2,18.53
+Run A,DEMO-LV,OP1,2026-11-10,500000,3,18.58
+Run B,DEMO-LV,OP2,2026-11-11,500,1,28.48
+Run B,DEMO-LV,OP2,2026-11-11,500,2,28.65
+Run B,DEMO-LV,OP2,2026-11-11,500,3,28.73
+Run B,DEMO-LV,OP2,2026-11-11,5000,1,25.11
+Run B,DEMO-LV,OP2,2026-11-11,5000,2,25.26
+Run B,DEMO-LV,OP2,2026-11-11,5000,3,25.41
+Run B,DEMO-LV,OP2,2026-11-11,50000,1,21.76
+Run B,DEMO-LV,OP2,2026-11-11,50000,2,21.91
+Run B,DEMO-LV,OP2,2026-11-11,50000,3,22.00
+Run B,DEMO-LV,OP2,2026-11-11,500000,1,18.41
+Run B,DEMO-LV,OP2,2026-11-11,500000,2,18.54
+Run B,DEMO-LV,OP2,2026-11-11,500000,3,18.64
+`;
 export function initialState() {
   return {
     studies: [
@@ -43,7 +70,7 @@ export function initialState() {
           {
             id: "sample-1",
             name: "fictional_standard_curve.csv",
-            size: 332,
+            size: new TextEncoder().encode(sampleCsv).length,
             type: "CSV",
             sample: true,
           },

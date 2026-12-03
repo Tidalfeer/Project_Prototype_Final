@@ -7,6 +7,7 @@ import {
   sampleResults,
   groupNames,
   moneylessBytes,
+  sampleCsv,
 } from "./data.js";
 import {
   REQUIRED,
@@ -18,6 +19,7 @@ import {
   evaluate,
   criteriaText,
   summarizeOutcomes,
+  buildRun,
   saveDataset,
   loadDataset,
   deleteDataset,
@@ -755,14 +757,22 @@ function Upload({ study, role, patch, toast }) {
             A fictional CSV is included for the recording. Download it and
             select it above.
           </p>
-          <a
-            className="button secondary"
-            href={`${import.meta.env.BASE_URL}samples/fictional_standard_curve.csv`}
-            download
+          <Button
+            variant="secondary"
+            icon="download"
+            onClick={() => {
+              const url = URL.createObjectURL(
+                new Blob([sampleCsv], { type: "text/csv;charset=utf-8;" }),
+              );
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "fictional_standard_curve.csv";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
           >
-            <Icon name="download" size={17} />
             Download demo CSV
-          </a>
+          </Button>
           <div className="field-preview">
             <span>Expected fields</span>
             <div className="tag-list">
@@ -1295,13 +1305,7 @@ function Assessment({ study, role, patch, criteria, toast }) {
     try {
       let data = await loadDataset(f.id);
       if (!data && f.sample) {
-        const res = await fetch(
-          `${import.meta.env.BASE_URL}samples/${f.name}`,
-        );
-        if (!res.ok) throw new Error(`Could not load the demo file ${f.name}.`);
-        const d = buildDataset(tableFromText(await res.text()));
-        if (d.missing.length)
-          throw new Error(`The demo file is missing: ${d.missing.join(", ")}.`);
+        const d = buildDataset(tableFromText(sampleCsv));
         data = { rows: d.rows, columns: d.columns };
       }
       if (!data)
@@ -1310,32 +1314,12 @@ function Assessment({ study, role, patch, criteria, toast }) {
         );
       if (!data.rows.length)
         throw new Error("This file has no usable rows to assess.");
-      const result = {
+      const result = buildRun(data.rows, {
         file: f.name,
         fileId: f.id,
-        rows: data.rows.length,
         grouping: study.grouping,
-        at: new Date().toISOString(),
-        criteria: criteria.map(
-          ({ id, characteristic, metric, operator, value, upper, unit }) => ({
-            id,
-            characteristic,
-            metric,
-            operator,
-            value,
-            upper: upper ?? "",
-            unit,
-          }),
-        ),
-        precision: precisionByGroup(data.rows, study.grouping).map((r) => ({
-          ...r,
-          outcome: evaluate(crit("precision"), r.rsd),
-        })),
-        linearity: linearityByRun(data.rows).map((l) => ({
-          ...l,
-          outcome: l.note ? "Not assessed" : evaluate(crit("linearity"), l.r2),
-        })),
-      };
+        criteria,
+      });
       setRun(result);
       patch({ lastRun: result });
       toast(`Assessment calculated from ${data.rows.length} rows.`);
@@ -1345,7 +1329,6 @@ function Assessment({ study, role, patch, criteria, toast }) {
       setBusy(false);
     }
   };
-  const crit = (id) => criteria.find((c) => c.id === id);
   return (
     <>
       <div className="section-intro">
@@ -1394,6 +1377,16 @@ function Assessment({ study, role, patch, criteria, toast }) {
             {busy ? "Calculating…" : "Run assessment"}
           </Button>
         </div>
+        {role !== "Analyst" && (
+          <p className="role-hint">
+            Switch to the Analyst demo role to run an assessment.
+          </p>
+        )}
+        {role === "Analyst" && !study.dataset && (
+          <p className="role-hint">
+            Choose a dataset first. Add a file under Files &amp; import.
+          </p>
+        )}
         <p className="small muted">
           Precision is calculated per group and dilution level from the selected
           file. Linearity is always calculated per run. Accuracy needs a
@@ -1623,6 +1616,22 @@ function Review({ study, role, patch, toast, criteria }) {
         : "Review saved without assessment results. Run an assessment first to attach them.",
     );
   };
+  const fixture = study.files.find((f) => f.sample);
+  const loadDemoResults = () => {
+    const d = buildDataset(tableFromText(sampleCsv));
+    patch({
+      lastRun: buildRun(d.rows, {
+        file: fixture.name,
+        fileId: fixture.id,
+        grouping: study.grouping,
+        criteria,
+      }),
+      dataset: fixture.id,
+      saved: false,
+      savedSnapshot: null,
+    });
+    toast("Results calculated from the built-in fictional file.");
+  };
   const csv = () => {
     const r = snap.run;
     const q = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
@@ -1742,15 +1751,26 @@ function Review({ study, role, patch, toast, criteria }) {
             </div>
           </dl>
           {!run && (
-            <p className="small muted">
-              No results to review yet.{" "}
-              <button
-                className="text-link"
-                onClick={() => navigate(`/studies/${study.id}/assessment`)}
-              >
-                Run an assessment <Icon name="arrow" size={15} />
-              </button>
-            </p>
+            <>
+              <p className="small muted">
+                No results to review yet.{" "}
+                <button
+                  className="text-link"
+                  onClick={() => navigate(`/studies/${study.id}/assessment`)}
+                >
+                  Run an assessment <Icon name="arrow" size={15} />
+                </button>
+              </p>
+              {fixture && (
+                <Button
+                  variant="secondary"
+                  icon="play"
+                  onClick={loadDemoResults}
+                >
+                  Use built-in demo results
+                </Button>
+              )}
+            </>
           )}
           <Button
             icon="check"
@@ -1762,6 +1782,12 @@ function Review({ study, role, patch, toast, criteria }) {
           {role !== "QA Reviewer" && (
             <p className="small muted">
               Switch to QA Reviewer to add comments and save.
+            </p>
+          )}
+          {!study.saved && (
+            <p className="small muted">
+              Export and print turn on after the review is saved. Switch to QA
+              Reviewer and click Save review.
             </p>
           )}
           <div className="export-row">

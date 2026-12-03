@@ -274,6 +274,37 @@ export function evaluate(criterion, value) {
   return "Not assessed";
 }
 
+// Builds the stored run record (results + outcomes + the criteria used).
+export function buildRun(rows, { file, fileId, grouping, criteria }) {
+  const crit = (id) => criteria.find((c) => c.id === id);
+  return {
+    file,
+    fileId,
+    rows: rows.length,
+    grouping,
+    at: new Date().toISOString(),
+    criteria: criteria.map(
+      ({ id, characteristic, metric, operator, value, upper, unit }) => ({
+        id,
+        characteristic,
+        metric,
+        operator,
+        value,
+        upper: upper ?? "",
+        unit,
+      }),
+    ),
+    precision: precisionByGroup(rows, grouping).map((r) => ({
+      ...r,
+      outcome: evaluate(crit("precision"), r.rsd),
+    })),
+    linearity: linearityByRun(rows).map((l) => ({
+      ...l,
+      outcome: l.note ? "Not assessed" : evaluate(crit("linearity"), l.r2),
+    })),
+  };
+}
+
 export function criteriaText(c) {
   if (c.value === "" || c.value === undefined) return "not specified";
   const unit = c.unit ? ` ${c.unit}` : "";
